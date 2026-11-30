@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import type { ReactNode } from "react";
 import { ConsortiumManager } from "../components/ConsortiumManager.tsx";
 import { HiddenCompanies } from "../components/HiddenCompanies.tsx";
 import { MarketEventManager } from "../components/MarketEventManager.tsx";
@@ -10,106 +10,49 @@ import { PendingReview } from "./reports/PendingReview.tsx";
 import { usePending } from "./reports/usePending.ts";
 import "./ReportsPage.css";
 
-/** Operator sign-in, shared by the protected pages. */
-export function SignIn() {
+/**
+ * Sign-in, shared by the protected pages: through dc-auth, the account shared by the Dreadcast
+ * tools (the character's id and a password). It comes back to this page once signed in.
+ */
+export function SignIn({
+  title = "Accès opérateur",
+  children = <p>La validation des relevés est réservée aux opérateurs de KNX.</p>,
+}: {
+  title?: string;
+  children?: ReactNode;
+}) {
   const { source } = useData();
-  const [method, setMethod] = useState<"password" | "link">("password");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [message, setMessage] = useState("");
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setState("sending");
-    try {
-      if (method === "password") {
-        await source.signInWithPassword(email.trim(), password);
-        // The session listener swaps this form for the editor.
-        setState("idle");
-      } else {
-        await source.requestSignIn(email.trim());
-        setState("sent");
-      }
-    } catch (error) {
-      setState("error");
-      setMessage(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const choose = (next: "password" | "link") => {
-    setMethod(next);
-    setState("idle");
-  };
-
   return (
-    <form className="signin" onSubmit={submit}>
-      <h2>Accès opérateur</h2>
-      <p>La validation des relevés est réservée aux opérateurs de KNX.</p>
-      <div className="segmented" role="group" aria-label="Mode de connexion">
-        <button
-          type="button"
-          aria-pressed={method === "password"}
-          onClick={() => choose("password")}
-        >
-          Mot de passe
-        </button>
-        <button type="button" aria-pressed={method === "link"} onClick={() => choose("link")}>
-          Lien par e-mail
-        </button>
-      </div>
-      <label className="field">
-        <span className="label">Adresse e-mail</span>
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      {method === "password" ? (
-        <label className="field">
-          <span className="label">Mot de passe</span>
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-      ) : (
-        <p className="signin__hint">
-          Un lien de connexion vous est envoyé. Supabase limite ces envois à 2 par heure pour tout
-          le projet.
-        </p>
-      )}
-      <button className="button" type="submit" disabled={state === "sending"}>
-        {state === "sending"
-          ? method === "password"
-            ? "Connexion…"
-            : "Envoi…"
-          : method === "password"
-            ? "Se connecter"
-            : "Recevoir le lien"}
+    <div className="signin">
+      <h2>{title}</h2>
+      {children}
+      <p className="signin__hint">
+        Connexion avec le compte des outils Dreadcast : l'identifiant de votre personnage et votre
+        mot de passe.
+      </p>
+      <button className="button" type="button" onClick={() => source.signIn()}>
+        Se connecter
       </button>
-      {state === "sent" ? (
-        <p className="note note--ok">
-          Lien envoyé. Ouvrez-le depuis ce navigateur pour revenir ici connecté.
-        </p>
-      ) : null}
-      {state === "error" ? (
-        <p className="note note--error" role="alert">
-          {method === "password" ? "Connexion impossible" : "Envoi impossible"} : {message}
-        </p>
-      ) : null}
-    </form>
+    </div>
+  );
+}
+
+/** Who is signed in, and the way out: the head of the protected pages. */
+export function SignedIn() {
+  const { session, source } = useData();
+  if (session?.state !== "signed-in") return null;
+  return (
+    <p className="reports__who">
+      Connecté : {session.name} ({session.dreadcastId}){" "}
+      <button type="button" className="linklike" onClick={() => void source.signOut()}>
+        se déconnecter
+      </button>
+    </p>
   );
 }
 
 export function ReportsPage() {
-  const { state, session, source } = useData();
+  const { state, session } = useData();
   const dataset = state.status === "ready" ? state.dataset : null;
   const isAdmin = session?.state === "signed-in" && session.isAdmin;
   const { pending, error: pendingError, refresh } = usePending(isAdmin);
@@ -125,14 +68,7 @@ export function ReportsPage() {
             publiés.
           </p>
         </div>
-        {source.kind === "supabase" && session?.state === "signed-in" ? (
-          <p className="reports__who">
-            Connecté : {session.email}{" "}
-            <button type="button" className="linklike" onClick={() => source.signOut()}>
-              se déconnecter
-            </button>
-          </p>
-        ) : null}
+        <SignedIn />
       </header>
 
       {session === null ? (
@@ -143,8 +79,7 @@ export function ReportsPage() {
         <SignIn />
       ) : !session.isAdmin ? (
         <p className="note note--warn">
-          <strong>Accès en lecture seule.</strong> Ce compte n'est pas opérateur de KNX. Un
-          administrateur doit l'ajouter à la table des opérateurs.
+          <strong>Accès en lecture seule.</strong> Ce compte n'est pas opérateur de KNX.
         </p>
       ) : (
         <div className="reports__grid">
@@ -164,7 +99,7 @@ export function ReportsPage() {
               <HiddenCompanies registry={state.dataset} market={state.market} />
             ) : null}
             {state.status === "ready" ? <MarketEventManager market={state.market} /> : null}
-            {source.kind === "supabase" ? <ApiKeysPanel /> : null}
+            <ApiKeysPanel />
           </div>
         </div>
       )}

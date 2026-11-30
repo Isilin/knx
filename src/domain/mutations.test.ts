@@ -293,7 +293,7 @@ describe("normalizeDataset", () => {
         companies: [{ name: "Alpha" }],
         snapshots: [{ date: "2026-11-12", rows: [{ name: "Alpha", chiffre: 1 }] }],
       }),
-    ).toThrow("migration");
+    ).toThrow("pas au format attendu");
   });
 
   it("gives a page to each life served without one, with its page fields", () => {

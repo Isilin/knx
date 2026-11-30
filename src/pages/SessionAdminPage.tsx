@@ -625,7 +625,7 @@ function SessionAdmin({ market }: { market: Market }) {
 
 /** The operator's side of the weekly market: offers, dividends, auction preview, close. */
 export function SessionAdminPage() {
-  const { state, session, source } = useData();
+  const { state, session } = useData();
 
   return (
     <div className="bourse accounts">
@@ -641,11 +641,7 @@ export function SessionAdminPage() {
           </p>
         </div>
       </header>
-      {source.kind === "local" ? (
-        <p className="note note--warn">
-          Mode local : la séance porte de vrais crédits et demande la base Supabase.
-        </p>
-      ) : session === null ? (
+      {session === null ? (
         <p className="state" role="status">
           Vérification de l'accès…
         </p>

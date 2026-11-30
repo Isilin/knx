@@ -3,11 +3,8 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 
 // https://viteplus.dev/config/
 export default defineConfig({
-  // NEXT_PUBLIC_* comes from the Vercel ↔ Supabase integration; only public keys use it.
-  envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   fmt: {
     ignorePatterns: [
-      "public/data/**",
       "server/db/seeds/**",
       "data/**",
       "dist/**",
@@ -19,7 +16,7 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: ["dist/**", "public/data/**", ".impeccable/**"],
+    ignorePatterns: ["dist/**", ".impeccable/**"],
     plugins: ["react", "typescript", "oxc"],
     rules: {
       "react/rules-of-hooks": "error",

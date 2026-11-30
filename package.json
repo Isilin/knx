@@ -15,6 +15,7 @@
     "build:server": "vp pack",
     "start": "node --enable-source-maps dist-server/index.js",
     "dev:api": "PORT=3001 node --watch --env-file-if-exists=.env.local server/node.ts",
+    "dev:api:local": "node server/local-pglite.ts",
     "import:sheet": "node scripts/import-sheet.ts"
   },
   "dependencies": {
@@ -22,7 +23,6 @@
     "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.3",
     "@isilin/dc-auth-client": "^0.1.0",
-    "@supabase/supabase-js": "^2.119.0",
     "d3-array": "^3.2.4",
     "d3-scale": "^4.0.2",
     "d3-shape": "^3.2.0",

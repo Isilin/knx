@@ -32,7 +32,6 @@ if (process.env.DB_MIGRATE === "1") {
 }
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
-const SHORT = "public, max-age=300, must-revalidate";
 const REVALIDATE = "no-cache";
 
 /** index.html of the build, read once; null when the front is not built. */
@@ -47,19 +46,14 @@ app.use(
   serveStatic({
     root: STATIC_ROOT,
     onFound: (_path, c) => {
-      // Hashed file names under /assets never change; /data is refreshed
-      // every few minutes; the rest revalidates.
-      const path = c.req.path;
-      c.header(
-        "Cache-Control",
-        path.startsWith("/assets/") ? IMMUTABLE : path.startsWith("/data/") ? SHORT : REVALIDATE,
-      );
+      // Hashed file names under /assets never change; the rest revalidates.
+      c.header("Cache-Control", c.req.path.startsWith("/assets/") ? IMMUTABLE : REVALIDATE);
     },
   }),
 );
 
 /** Paths that must not fall back to index.html. */
-const NO_FALLBACK = /^\/(api|assets|data)\//;
+const NO_FALLBACK = /^\/(api|assets)\//;
 
 // SPA fallback: client-side routes get index.html. Unknown API paths and
 // missing assets (an old chunk after a deploy) answer 404, not HTML.

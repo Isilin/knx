@@ -6,24 +6,30 @@ brief de design : `docs/brief-knx.md`.
 
 ## Stack
 
-Vite+ (dev, build, tests, lint, format) · TypeScript 7 · React 19 · React Router 8 ·
-Supabase (Postgres + Auth) · Vercel · GitHub Actions.
+Vite+ (dev, build, tests, lint, format) · TypeScript 7 · React 19 · React Router 8 · API Hono
+(`server/`) · PostgreSQL (forge-pg en production, Neon pour les previews, PGlite en local et en
+test) · connexion par dc-auth · GitHub Actions, Coolify, Vercel.
 
 ## Démarrer
 
 ```bash
-pnpm install        # ou : vp install
-vp dev              # http://localhost:5173
+pnpm install                            # ou : vp install
+KNX_LOCAL_AS=76113 pnpm dev:api:local   # API sur PGlite, port 3001
+vp dev                                  # http://localhost:5173, /api relayé vers le port 3001
 ```
 
-Sans variables Supabase, KNX tourne en **mode local** : il lit `public/data/history.json` et les
-relevés saisis dans la page Relevés restent dans le navigateur.
+`pnpm dev:api:local` sert l'API sur un Postgres en mémoire (PGlite), migré et rempli avec
+l'historique du tableur ; tout est perdu à l'arrêt. `KNX_LOCAL_AS=<id Dreadcast>` connecte d'office
+chaque requête en administrateur, dc-auth n'étant pas joignable en local. `pnpm dev:api` sert la
+même API sur la base de `.env.local` (`vercel env pull` : Neon). `API_PROXY_TARGET` envoie `/api`
+vers un autre déploiement.
 
 | Commande | Rôle |
 |---|---|
 | `vp check` | format (Oxfmt), lint (Oxlint) et types (TypeScript 7) |
-| `vp test` | tests du domaine (Vitest) |
-| `vp build` | build de production dans `dist/` |
+| `vp test` | tests du domaine et de l'API (Vitest, PGlite) |
+| `vp build` | build du front dans `dist/` |
+| `pnpm build:server` | serveur et CLI admin dans `dist-server/` (`vp pack`) |
 | `pnpm import:sheet` | régénère l'historique depuis le tableur |
 
 ## Données
@@ -31,7 +37,7 @@ relevés saisis dans la page Relevés restent dans le navigateur.
 - `src/domain/` : parsing du rapport, estimation de l'âge, CA réel, indicateurs, contrôle des
   relevés. Tout le calcul vit là, testé.
 - `scripts/import-sheet.ts` : lit l'export `.xlsx` du tableur historique (valeurs uniquement) et
-  écrit `public/data/history.json` et `server/db/seeds/001_sheet.sql`.
+  écrit `server/db/seeds/001_sheet.sql`.
 - **Fiches et vies.** Une vie (`companies`) va de la fondation d'une corporation à sa fermeture :
   âge, CA moyen, CA réel, indicateurs et risque se calculent par vie, comme dans le jeu. Un nom
   absent puis revenu, ou dont le chiffre retombe à 0, ouvre une nouvelle vie ; une vie fermée ne
