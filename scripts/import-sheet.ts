@@ -7,7 +7,7 @@
  *     --backfill supabase/backfill/20261117_corporations_detruites.sql \
  *     --renames supabase/backfill/20261118_renommages.sql
  *
- * Writes `public/data/history.json` (local data source) and `supabase/seed.sql`.
+ * Writes `public/data/history.json` (local data source) and `server/db/seeds/001_sheet.sql`.
  * Reads values only (formula results); the sheet's formulas are re-implemented in `src/domain`.
  *
  * `--versions`: a folder of past versions of the sheet (`.xlsx`, exported by
@@ -406,7 +406,7 @@ async function main(): Promise<void> {
   await mkdir(dirname(jsonPath), { recursive: true });
   await writeFile(jsonPath, JSON.stringify(dataset));
 
-  const sqlPath = resolve("supabase/seed.sql");
+  const sqlPath = resolve("server/db/seeds/001_sheet.sql");
   await mkdir(dirname(sqlPath), { recursive: true });
   await writeFile(sqlPath, toSeedSql(dataset));
 
