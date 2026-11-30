@@ -5,6 +5,7 @@ import { todayIn } from "../../../src/domain/dates.ts";
 import { createApp } from "../../app.ts";
 import { jsonValue, withUser } from "../../db/client.ts";
 import { createAdmin, makeTestDb, type TestDb } from "../../db/testing/test-db.ts";
+import { fakeDeps } from "../../testing/fake-deps.ts";
 import { GAME_TIME_ZONE } from "./api.ts";
 import { makeModuleDeps } from "./module.live.ts";
 
@@ -18,8 +19,7 @@ describe("game module over Postgres", { timeout: 60_000 }, () => {
     await testDb.close();
   });
 
-  const app = () =>
-    createApp({ module: makeModuleDeps(testDb.db, {}), checkDatabase: async () => {} });
+  const app = () => createApp(fakeDeps({ module: makeModuleDeps(testDb.db, {}) }));
 
   const newKey = async () => {
     const adminId = await createAdmin(testDb);

@@ -112,6 +112,13 @@ jobs:
           docker exec pg psql -h 127.0.0.1 -U postgres -d knx -v ON_ERROR_STOP=1 \
             -c "INSERT INTO public.api_keys (name, prefix, key_hash) VALUES ('ci', left('$key', 12), extensions.digest('$key', 'sha256'))"
           curl -sf -H "Authorization: Bearer $key" http://127.0.0.1:3001/api/v1/status | grep -q '"state":"absent"'
+          # No dc-auth client configured here: nobody signed in, sign-in unavailable.
+          test "$(curl -sf http://127.0.0.1:3001/api/auth/me)" = '{"user":null,"investor":null}'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/auth/login)" = 503
+          # The admin CLI of the image prepares an administrator ahead of their
+          # first sign-in.
+          docker exec app-pg node dist-server/admin.js admin:grant 76113 | grep -q 'administrateur'
+          docker exec app-pg node dist-server/admin.js admin:list | grep -q '76113.*jamais connecté'
           # Restart: nothing left to apply.
           docker restart app-pg
           for _ in $(seq 1 30); do

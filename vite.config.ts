@@ -55,10 +55,10 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "server/**/*.test.ts"],
   },
-  // `vp pack`: the Node server with its dependencies, so the Docker image
+  // `vp pack`: the Node server and the admin CLI with their dependencies, so the Docker image
   // needs no node_modules.
   pack: {
-    entry: { index: "server/node.ts" },
+    entry: { index: "server/node.ts", admin: "server/admin/admin.ts" },
     outDir: "dist-server",
     platform: "node",
     format: "esm",
