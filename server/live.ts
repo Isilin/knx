@@ -16,6 +16,7 @@ export const makeLiveDeps = (env: Env = process.env): Deps => {
   const { db, pool } = makeNodeDb(url, poolMax);
 
   return {
+    db,
     auth: makeAuthGate(db, pool, readAuthConfig(env)),
     investorAccountOf: (user) => investorAccountOf(db, user),
     module: makeModuleDeps(db, env),

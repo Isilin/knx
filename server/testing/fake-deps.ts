@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 
+import type { Db } from "../db/client.ts";
 import type { Deps } from "../deps.ts";
 import type { KnxUser } from "../feature/auth/auth.repo.postgres.ts";
 
@@ -23,6 +24,7 @@ export const fakeDeps = (
 ): Deps => {
   const { signedIn = null, ...rest } = overrides;
   return {
+    db: {} as Db,
     auth: { routes: new Hono(), resolve: async () => signedIn },
     investorAccountOf: async () => null,
     module: {

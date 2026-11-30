@@ -4,6 +4,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DbError } from "./db/client.ts";
 import type { Deps } from "./deps.ts";
 import { authRoutes } from "./feature/auth/auth.routes.ts";
+import { dataRoutes } from "./feature/data/data.routes.ts";
 import { moduleRoutes } from "./feature/module/module.routes.ts";
 import { makeAuthMiddlewares } from "./platform/auth.ts";
 import { healthRoutes } from "./platform/health.ts";
@@ -45,6 +46,7 @@ export const createApp = (deps: Deps) => {
   const api = new OpenAPIHono()
     .route("/", healthRoutes(deps.checkDatabase))
     .route("/", authRoutes(deps, auth))
+    .route("/", dataRoutes(deps.db, auth))
     .route("/", moduleRoutes(deps.module));
 
   // dc-auth's routes carry their full paths (/api/auth/login, /callback,
