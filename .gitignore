@@ -35,3 +35,6 @@ data/source/
 
 # Vercel CLI (vercel link / vercel build)
 .vercel
+
+# Database dumps (migration from Supabase, cutover archives)
+backups/

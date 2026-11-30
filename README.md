@@ -31,7 +31,7 @@ relevés saisis dans la page Relevés restent dans le navigateur.
 - `src/domain/` : parsing du rapport, estimation de l'âge, CA réel, indicateurs, contrôle des
   relevés. Tout le calcul vit là, testé.
 - `scripts/import-sheet.ts` : lit l'export `.xlsx` du tableur historique (valeurs uniquement) et
-  écrit `public/data/history.json` et `supabase/seed.sql`.
+  écrit `public/data/history.json` et `server/db/seeds/001_sheet.sql`.
 - **Fiches et vies.** Une vie (`companies`) va de la fondation d'une corporation à sa fermeture :
   âge, CA moyen, CA réel, indicateurs et risque se calculent par vie, comme dans le jeu. Un nom
   absent puis revenu, ou dont le chiffre retombe à 0, ouvre une nouvelle vie ; une vie fermée ne
@@ -180,7 +180,7 @@ fiches ; ce second fichier peut être rejoué sans doublon.
    `20261125000000_modele_c_dividendes_capital.sql` (politiques de distribution, dividendes,
    augmentations de capital) et `20261126000000_modele_c_successions.sql` (gel des comptes,
    successions, saisies), puis
-   `supabase/seed.sql` pour charger l'historique. Sur une base déjà remplie, exécuter
+   `server/db/seeds/001_sheet.sql` pour charger l'historique. Sur une base déjà remplie, exécuter
    seulement les migrations manquantes : la fiche-identité garde les relevés, crée les
    consortiums, scinde Paradox (fermée puis rouverte le 11 novembre 2026) et ajoute le bucket
    Storage `company-logos` ; `fiches_vies` crée une fiche par nom (les deux vies de Paradox

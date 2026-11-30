@@ -8,7 +8,7 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "public/data/**",
-      "supabase/seed.sql",
+      "server/db/seeds/**",
       "data/**",
       "dist/**",
       ".impeccable/**",
@@ -53,7 +53,7 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "server/**/*.test.ts"],
   },
   plugins: lazyPlugins(() => [react()]),
 });
