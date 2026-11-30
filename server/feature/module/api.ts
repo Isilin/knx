@@ -1,6 +1,6 @@
-import { isIsoDate, todayIn } from "../domain/dates.ts";
-import { formatImperialDate } from "../domain/imperial.ts";
-import { INGEST_LIMITS, validateIngest } from "../domain/ingest.ts";
+import { isIsoDate, todayIn } from "../../../src/domain/dates.ts";
+import { formatImperialDate } from "../../../src/domain/imperial.ts";
+import { INGEST_LIMITS, validateIngest } from "../../../src/domain/ingest.ts";
 import { apiError, corsHeaders, json, readBearer, readJsonBody, type CorsOrigins } from "./http.ts";
 
 /** The game's day changes at midnight, Paris time. */
@@ -12,10 +12,10 @@ export interface RpcResult {
 }
 
 export interface ApiDeps {
-  /** Calls a Postgres function with the public key; the database checks the module key. */
+  /** Calls a Postgres function as a visitor; the database checks the module key. */
   rpc(fn: "ingest_snapshot" | "api_key_status", args: Record<string, unknown>): Promise<RpcResult>;
   corsOrigins: CorsOrigins;
-  /** Set when the deployment lacks its Supabase settings. */
+  /** Set when the deployment lacks its database settings. */
   configError?: string;
   now(): Date;
   /** Server log; never pass it the module key. */

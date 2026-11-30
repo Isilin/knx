@@ -12,19 +12,26 @@
     "test": "vp test",
     "lint": "vp lint",
     "fmt": "vp fmt",
+    "build:server": "vp pack",
+    "start": "node --enable-source-maps dist-server/index.js",
+    "dev:api": "PORT=3001 node --watch --env-file-if-exists=.env.local server/node.ts",
     "import:sheet": "node scripts/import-sheet.ts"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.0",
+    "@hono/node-server": "^2.1.11",
+    "@hono/zod-openapi": "^1.6.3",
     "@supabase/supabase-js": "^2.119.0",
     "d3-array": "^3.2.4",
     "d3-scale": "^4.0.2",
     "d3-shape": "^3.2.0",
     "drizzle-orm": "0.45.4",
+    "hono": "^4.13.23",
     "pg": "8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.1"
+    "react-router": "^8.5.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",

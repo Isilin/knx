@@ -38,3 +38,4 @@ data/source/
 
 # Database dumps (migration from Supabase, cutover archives)
 backups/
+dist-server

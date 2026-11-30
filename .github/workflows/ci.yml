@@ -32,3 +32,96 @@ jobs:
 
       - name: Build
         run: vp build
+
+      - name: Bundle the server
+        run: vp pack
+
+  # The production image builds, migrates a database provisioned like forge-pg
+  # and serves the app.
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the production image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: knx:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Unreachable database: the health check must report it (503), the rest
+      # must still be served.
+      - name: Smoke test without database
+        run: |
+          docker run -d --name app -p 3000:3000 \
+            -e DATABASE_URL=postgres://ci:ci@127.0.0.1:9/ci \
+            -e DB_MIGRATE=0 \
+            knx:ci
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:3000/api/openapi.json && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:3000/ | grep -q '<div id="root"'
+          curl -sf http://127.0.0.1:3000/corporations | grep -q '<div id="root"'
+          curl -sf http://127.0.0.1:3000/api/openapi.json | grep -q 'KNX API'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/v1/status)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/assets/missing.js)" = 404
+
+      # Real Postgres 18, provisioned like forge-pg: the application role is not
+      # a superuser, the anon/authenticated roles are granted by the admin, ICU
+      # collation. The container migrates it at startup (DB_MIGRATE=1 in the
+      # image, as on forge), then serves.
+      - name: Smoke test with Postgres 18
+        run: |
+          docker network create ci
+          docker run -d --name pg --network ci -e POSTGRES_PASSWORD=ci postgres:18-alpine
+          # Over TCP: the image first runs a temporary server for its init
+          # (Unix socket only), then restarts it; only the final server listens
+          # on TCP.
+          for _ in $(seq 1 30); do
+            docker exec pg pg_isready -h 127.0.0.1 -U postgres -q && break
+            sleep 1
+          done
+          # One -c per statement: CREATE DATABASE cannot run in the implicit
+          # transaction of a multi-statement -c.
+          docker exec pg psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE knx_app LOGIN PASSWORD 'ci'" \
+            -c "CREATE ROLE anon NOLOGIN NOINHERIT" \
+            -c "CREATE ROLE authenticated NOLOGIN NOINHERIT" \
+            -c "GRANT anon, authenticated TO knx_app" \
+            -c "CREATE DATABASE knx OWNER knx_app LOCALE_PROVIDER icu ICU_LOCALE 'en-US' LOCALE 'en_US.utf8' TEMPLATE template0" \
+            -c "REVOKE CONNECT ON DATABASE knx FROM PUBLIC"
+          docker run -d --name app-pg --network ci -p 3001:3000 \
+            -e DATABASE_URL=postgres://knx_app:ci@pg:5432/knx \
+            knx:ci
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:3001/api/health | grep -q '"ok"'
+          # A module key, then the module's status endpoint end to end (the key
+          # is checked by a SQL function using pgcrypto).
+          key="knx_$(printf 'c1%.0s' $(seq 1 32))"
+          docker exec pg psql -h 127.0.0.1 -U postgres -d knx -v ON_ERROR_STOP=1 \
+            -c "INSERT INTO public.api_keys (name, prefix, key_hash) VALUES ('ci', left('$key', 12), extensions.digest('$key', 'sha256'))"
+          curl -sf -H "Authorization: Bearer $key" http://127.0.0.1:3001/api/v1/status | grep -q '"state":"absent"'
+          # Restart: nothing left to apply.
+          docker restart app-pg
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
+            sleep 1
+          done
+          docker logs app-pg 2>&1 | grep -q 'Database up to date'
+
+      - name: Container logs
+        if: always()
+        run: |
+          docker logs app || true
+          docker logs app-pg || true
