@@ -6,6 +6,32 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["node_modules/vite-plus/bin/vp", "dev", "--port", "5173", "--strictPort"],
       "port": 5173
+    },
+    {
+      "name": "knx-wsl",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": [
+        "-d",
+        "Ubuntu-24.04",
+        "-e",
+        "bash",
+        "-lc",
+        "corepack pnpm exec vp dev --port 5173 --strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "knx-api-local-wsl",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": [
+        "-d",
+        "Ubuntu-24.04",
+        "-e",
+        "bash",
+        "-lc",
+        "KNX_LOCAL_AS=76113 node server/local-pglite.ts"
+      ],
+      "port": 3001
     }
   ]
 }

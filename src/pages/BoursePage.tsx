@@ -19,6 +19,7 @@ import {
   type RankingEntry,
 } from "../domain/trading.ts";
 import { DEFAULT_VALUATION, VALUATION_METHOD } from "../domain/valuation.ts";
+import { INVESTORS_OPEN } from "../app/features.ts";
 import "./BoursePage.css";
 
 function ListedTable({
@@ -205,7 +206,13 @@ function LastSession({ market }: { market: Market }) {
         Chaque heptade, les corporations vendent ou émettent des titres, annoncent leurs dividendes,
         et les investisseurs échangent entre eux ; à la clôture, une enchère fixe pour chaque titre
         le prix qui fait se rencontrer le plus de titres. La Bourse n'est jamais contrepartie : elle
-        perçoit une commission. <Link to="/compte">Espace investisseur</Link>.
+        perçoit une commission.
+        {INVESTORS_OPEN ? (
+          <>
+            {" "}
+            <Link to="/compte">Espace investisseur</Link>.
+          </>
+        ) : null}
       </p>
     </section>
   );
@@ -333,9 +340,11 @@ export function BoursePage() {
           </p>
         </div>
         <div className="bourse__head-actions">
-          <Link className="button button--quiet" to="/compte">
-            Espace investisseur
-          </Link>
+          {INVESTORS_OPEN ? (
+            <Link className="button button--quiet" to="/compte">
+              Espace investisseur
+            </Link>
+          ) : null}
           {isAdmin ? (
             <>
               <Link className="button button--quiet" to="/bourse/seance">

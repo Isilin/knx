@@ -3,12 +3,12 @@ import { BalanceManager } from "../components/BalanceManager.tsx";
 import { OperationsManager } from "../components/OperationsManager.tsx";
 import { ValuationSettingsForm } from "../components/ValuationSettingsForm.tsx";
 import { useData } from "../data/DataProvider.tsx";
-import { SignIn } from "./ReportsPage.tsx";
+import { SignedIn, SignIn } from "./ReportsPage.tsx";
 import "./BoursePage.css";
 
 /** The operator's side of the Bourse: the levers of the value and the operations on securities. */
 export function BourseAdminPage() {
-  const { state, session, source } = useData();
+  const { state, session } = useData();
 
   return (
     <div className="bourse">
@@ -21,14 +21,7 @@ export function BourseAdminPage() {
             suit une méthode lisible par tous.
           </p>
         </div>
-        {source.kind === "supabase" && session?.state === "signed-in" ? (
-          <p className="reports__who">
-            Connecté : {session.email}{" "}
-            <button type="button" className="linklike" onClick={() => source.signOut()}>
-              se déconnecter
-            </button>
-          </p>
-        ) : null}
+        <SignedIn />
       </header>
 
       {session === null ? (

@@ -7,9 +7,7 @@ import { useData } from "../data/DataProvider.tsx";
 import {
   cashBalance,
   FREEZE_INFO,
-  isLogin,
   parseCredits,
-  temporaryPassword,
   type CashMovement,
   type InvestorAccount,
 } from "../domain/investors.ts";
@@ -29,167 +27,6 @@ import "./InvestorPage.css";
 import "./AccountsAdminPage.css";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-/** Credentials to hand over once: KNX does not keep the password. */
-function Handover({
-  login,
-  password,
-  onClose,
-}: {
-  login: string;
-  password: string;
-  onClose: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  const text = `Identifiant : ${login}\nMot de passe temporaire : ${password}`;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <div className="note note--ok accounts__handover" role="status">
-      <p>
-        <strong>À remettre au joueur, une seule fois.</strong> Ce mot de passe ne sera plus affiché
-        ; le joueur le remplace à sa première connexion sur la page Compte.
-      </p>
-      <dl>
-        <div>
-          <dt className="label">Identifiant</dt>
-          <dd>{login}</dd>
-        </div>
-        <div>
-          <dt className="label">Mot de passe temporaire</dt>
-          <dd className="accounts__secret">{password}</dd>
-        </div>
-      </dl>
-      <div className="accounts__actions">
-        <button type="button" className="button button--quiet" onClick={() => void copy()}>
-          {copied ? "Copié" : "Copier"}
-        </button>
-        <button type="button" className="linklike" onClick={onClose}>
-          masquer
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function CreateAccount({
-  taken,
-  companies,
-  onDone,
-}: {
-  taken: ReadonlySet<string>;
-  /** Pages that have no account of their own yet. */
-  companies: readonly { profileId: string; name: string }[];
-  onDone: () => void;
-}) {
-  const { source } = useData();
-  const [login, setLogin] = useState("");
-  const [name, setName] = useState("");
-  const [profileId, setProfileId] = useState("");
-  const [password, setPassword] = useState(() => temporaryPassword());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [handover, setHandover] = useState<{ login: string; password: string } | null>(null);
-  const duplicate = taken.has(login);
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!isLogin(login) || duplicate) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await source.createInvestorAccount({
-        login,
-        displayName: name.trim(),
-        password,
-        profileId: profileId || null,
-      });
-      setHandover({ login, password });
-      setLogin("");
-      setName("");
-      setProfileId("");
-      setPassword(temporaryPassword());
-      onDone();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="investor__form" onSubmit={submit}>
-      <h3 className="label">Nouveau compte</h3>
-      <div className="accounts__row">
-        <label className="field">
-          <span className="label">Identifiant (5 chiffres)</span>
-          <input
-            required
-            inputMode="numeric"
-            pattern="[0-9]{5}"
-            maxLength={5}
-            value={login}
-            onChange={(e) => setLogin(e.target.value.replace(/\D/g, ""))}
-          />
-        </label>
-        <label className="field">
-          <span className="label">{profileId ? "DG, personnage" : "Personnage"}</span>
-          <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-      </div>
-      <label className="field">
-        <span className="label">Compte de corporation (facultatif)</span>
-        <select value={profileId} onChange={(e) => setProfileId(e.target.value)}>
-          <option value="">Compte d'investisseur</option>
-          {companies.map((c) => (
-            <option key={c.profileId} value={c.profileId}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {profileId ? (
-        <p className="bourse__note">
-          Un compte de corporation reçoit le produit de ses offres et se retire en jeu comme un
-          autre ; il ne passe pas d'ordres. Tenu par le DG.
-        </p>
-      ) : null}
-      <label className="field">
-        <span className="label">Mot de passe temporaire</span>
-        <span className="investor__amount">
-          <input readOnly value={password} className="accounts__secret" />
-          <button
-            type="button"
-            className="button button--quiet"
-            onClick={() => setPassword(temporaryPassword())}
-          >
-            Autre
-          </button>
-        </span>
-      </label>
-      {duplicate ? <p className="note note--warn">Identifiant déjà pris.</p> : null}
-      <button
-        className="button"
-        type="submit"
-        disabled={busy || !isLogin(login) || duplicate || name.trim() === ""}
-      >
-        {busy ? "Création…" : "Créer le compte"}
-      </button>
-      {error ? (
-        <p className="note note--error" role="alert">
-          Création refusée : {error}
-        </p>
-      ) : null}
-      {handover ? <Handover {...handover} onClose={() => setHandover(null)} /> : null}
-    </form>
-  );
-}
 
 function DepositForm({
   accounts,
@@ -361,7 +198,6 @@ function AccountsAdmin() {
   const [insiderFor, setInsiderFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState("");
-  const [handover, setHandover] = useState<{ login: string; password: string } | null>(null);
 
   const refresh = useCallback(() => {
     Promise.all([
@@ -410,7 +246,6 @@ function AccountsAdmin() {
   };
   const pendingList = movements.filter((m) => m.kind === "withdrawal" && m.status === "requested");
   const totals = cashBalance(movements);
-  const taken = useMemo(() => new Set((accounts ?? []).map((a) => a.login)), [accounts]);
 
   const settle = async (m: CashMovement) => {
     if (
@@ -440,23 +275,6 @@ function AccountsAdmin() {
       setError(errorText(err));
     }
   };
-  const reset = async (a: InvestorAccount) => {
-    if (
-      !window.confirm(
-        `Donner un nouveau mot de passe temporaire au compte ${a.login} (${a.displayName}) ? L'ancien cessera de fonctionner.`,
-      )
-    )
-      return;
-    const password = temporaryPassword();
-    try {
-      await source.resetInvestorPassword(a.login, password);
-      setHandover({ login: a.login, password });
-      refresh();
-    } catch (err) {
-      setError(errorText(err));
-    }
-  };
-
   return (
     <>
       <dl className="bourse__facts">
@@ -481,10 +299,7 @@ function AccountsAdmin() {
         <div>
           <dt className="label">Comptes</dt>
           <dd className="bourse__figure">{accounts?.length ?? "…"}</dd>
-          <dd className="bourse__detail">
-            {(accounts ?? []).filter((a) => a.mustChangePassword).length} sur mot de passe
-            temporaire
-          </dd>
+          <dd className="bourse__detail">un par joueur, ouvert à sa première connexion</dd>
         </div>
       </dl>
 
@@ -493,7 +308,6 @@ function AccountsAdmin() {
           {error}
         </p>
       ) : null}
-      {handover ? <Handover {...handover} onClose={() => setHandover(null)} /> : null}
 
       <section className="bourse__section" aria-labelledby="retraits">
         <div className="section-head">
@@ -546,9 +360,6 @@ function AccountsAdmin() {
                     <th scope="col" className="num secondary">
                       En attente
                     </th>
-                    <th scope="col" className="secondary">
-                      Mot de passe
-                    </th>
                     <th scope="col" aria-label="Actions" />
                   </tr>
                 </thead>
@@ -588,13 +399,6 @@ function AccountsAdmin() {
                           <td className="num secondary">
                             {cash.pending > 0 ? `${formatInteger(cash.pending)} ¢` : "—"}
                           </td>
-                          <td className="secondary">
-                            {a.mustChangePassword ? (
-                              <span className="bourse__off">temporaire</span>
-                            ) : (
-                              "choisi"
-                            )}
-                          </td>
                           <td className="accounts__row-actions">
                             <button
                               type="button"
@@ -602,13 +406,6 @@ function AccountsAdmin() {
                               onClick={() => setSelected(a.id)}
                             >
                               dépôt
-                            </button>
-                            <button
-                              type="button"
-                              className="linklike"
-                              onClick={() => void reset(a)}
-                            >
-                              nouveau mot de passe
                             </button>
                             {market ? (
                               <button
@@ -652,7 +449,7 @@ function AccountsAdmin() {
                         </tr>
                         {panel?.id === a.id && panel.kind === "freeze" && !a.frozen ? (
                           <tr>
-                            <td colSpan={5}>
+                            <td colSpan={4}>
                               <FreezeForm
                                 account={a}
                                 onDone={(saved) => {
@@ -665,7 +462,7 @@ function AccountsAdmin() {
                         ) : null}
                         {panel?.id === a.id && panel.kind === "settle" && a.frozen && market ? (
                           <tr>
-                            <td colSpan={5}>
+                            <td colSpan={4}>
                               <SuccessionPanel
                                 market={market}
                                 account={a}
@@ -686,7 +483,7 @@ function AccountsAdmin() {
                         ) : null}
                         {insiderFor === a.id ? (
                           <tr>
-                            <td colSpan={5}>
+                            <td colSpan={4}>
                               <InsiderEditor
                                 account={a}
                                 companies={companies}
@@ -712,13 +509,6 @@ function AccountsAdmin() {
               onSelect={setSelected}
               onDone={refresh}
             />
-            <CreateAccount
-              taken={taken}
-              companies={companies.filter(
-                (c) => !(accounts ?? []).some((a) => a.companyProfileId === c.profileId),
-              )}
-              onDone={refresh}
-            />
           </div>
         </div>
       </section>
@@ -734,9 +524,9 @@ function AccountsAdmin() {
   );
 }
 
-/** The operator's side of the investor accounts: create, credit, pay out. */
+/** The operator's side of the investor accounts: credit, pay out, settle. */
 export function AccountsAdminPage() {
-  const { session, source } = useData();
+  const { session } = useData();
 
   return (
     <div className="bourse accounts">
@@ -752,12 +542,7 @@ export function AccountsAdminPage() {
         </div>
       </header>
 
-      {source.kind === "local" ? (
-        <p className="note note--warn">
-          Mode local : les comptes investisseurs portent de vrais crédits et demandent la base
-          Supabase.
-        </p>
-      ) : session === null ? (
+      {session === null ? (
         <p className="state" role="status">
           Vérification de l'accès…
         </p>

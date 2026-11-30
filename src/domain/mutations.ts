@@ -307,8 +307,8 @@ function checkOneOpenLife(companies: readonly CompanyMeta[]): void {
 }
 
 /**
- * Checks the shape of a dataset and fills optional fields. A Supabase base still on the first
- * schema serves rows by name: say so plainly instead of drawing an empty cote.
+ * Checks the shape of a dataset and fills optional fields: a dataset of an unexpected shape says
+ * so plainly instead of drawing an empty cote.
  */
 export function normalizeDataset(raw: unknown): Dataset {
   const data = raw as Partial<Dataset> & { snapshots?: { rows?: object[] }[] };
@@ -319,9 +319,7 @@ export function normalizeDataset(raw: unknown): Dataset {
     (firstRow && !("companyId" in firstRow)) ||
     data.companies.some((c) => typeof c.id !== "string")
   ) {
-    throw new Error(
-      "Les données ne sont pas au format attendu. Sur Supabase, exécuter la migration 20261114000000_fiche_identite_historique.sql.",
-    );
+    throw new Error("Les données ne sont pas au format attendu.");
   }
   // Before memberships were dated, a page carried its consortium as a plain field.
   const legacyConsortium = new Map<string, string>();

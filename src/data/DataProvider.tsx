@@ -63,10 +63,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     source.session().then(setSession, () => setSession({ state: "anonymous" }));
   }, [source]);
 
+  // Signing in and out go through dc-auth and back: the page reloads, and reads the session anew.
   useEffect(() => {
     refreshSession();
-    return source.onSessionChange(refreshSession);
-  }, [source, refreshSession]);
+  }, [refreshSession]);
 
   const reload = useCallback(() => {
     setState({ status: "loading" });

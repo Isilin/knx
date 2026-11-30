@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { INVESTORS_OPEN } from "./app/features.ts";
 import { Layout } from "./app/Layout.tsx";
 import { DataProvider } from "./data/DataProvider.tsx";
 import { AccountsAdminPage } from "./pages/AccountsAdminPage.tsx";
@@ -29,7 +30,8 @@ const router = createBrowserRouter([
       { path: "bourse/reglages", element: <BourseAdminPage /> },
       { path: "bourse/comptes", element: <AccountsAdminPage /> },
       { path: "bourse/seance", element: <SessionAdminPage /> },
-      { path: "compte", element: <InvestorPage /> },
+      // The players' account page opens with the investors (app/features.ts).
+      ...(INVESTORS_OPEN ? [{ path: "compte", element: <InvestorPage /> }] : []),
       { path: "releves", element: <ReportsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

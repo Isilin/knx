@@ -57,7 +57,10 @@ export type Session =
   | { state: "anonymous" }
   | {
       state: "signed-in";
-      email: string;
+      /** The character's Dreadcast id: the dc-auth login. */
+      dreadcastId: string;
+      /** The character's name. */
+      name: string;
       isAdmin: boolean;
       /** The player's investor account, when the session is a player's. */
       investor: InvestorAccount | null;
@@ -94,7 +97,6 @@ export interface CreatedApiKey {
 }
 
 export interface DataSource {
-  readonly kind: "local" | "supabase";
   load(): Promise<Dataset>;
   publish(request: PublishRequest): Promise<void>;
   /** Withdraws the latest published report and undoes what its publication did. */
@@ -130,10 +132,13 @@ export interface DataSource {
   saveWageFigure(draft: WageFigureDraft): Promise<void>;
   deleteWageFigure(id: string): Promise<void>;
   session(): Promise<Session>;
-  /** Signs a player in with their five-digit login. */
-  signInInvestor(login: string, password: string): Promise<void>;
-  /** Replaces the signed-in player's password, and lifts the temporary-password flag. */
-  changePassword(password: string): Promise<void>;
+  /**
+   * Leaves for dc-auth's sign-in page, then back to `returnTo` (this page by default). The
+   * same account works for every Dreadcast tool; dc-auth also handles passwords.
+   */
+  signIn(returnTo?: string): void;
+  /** Ends the session here and at dc-auth, then comes back to the home page. */
+  signOut(): Promise<void>;
   /** The signed-in player's movements; every account's for an operator. */
   cashMovements(): Promise<CashMovement[]>;
   requestWithdrawal(amount: number, note: string | null): Promise<void>;
@@ -141,14 +146,6 @@ export interface DataSource {
   cancelWithdrawal(id: string): Promise<void>;
   /** Every investor account (operators only). */
   investorAccounts(): Promise<InvestorAccount[]>;
-  createInvestorAccount(draft: {
-    login: string;
-    displayName: string;
-    password: string;
-    /** A corporation's own account: the page it belongs to. */
-    profileId: string | null;
-  }): Promise<void>;
-  resetInvestorPassword(login: string, password: string): Promise<void>;
   recordDeposit(accountId: string, amount: number, note: string | null): Promise<void>;
   /** The withdrawal was paid in the game. */
   settleWithdrawal(id: string): Promise<void>;
@@ -257,12 +254,6 @@ export interface DataSource {
   }): Promise<void>;
   /** Closes an empty account: no shares, no credits, nothing waiting. */
   closeAccount(accountId: string, outcome: string | null): Promise<void>;
-  /** Sends a sign-in link; resolves once the email is on its way. */
-  requestSignIn(email: string): Promise<void>;
-  /** Signs in with an operator password; resolves once the session exists. */
-  signInWithPassword(email: string, password: string): Promise<void>;
-  signOut(): Promise<void>;
-  onSessionChange(listener: () => void): () => void;
   /** Reports sent by the in-game module and not yet reviewed (operators only). */
   pending(): Promise<PendingSnapshot[]>;
   /** Publishes a pending report with the operator's identity decisions. */

@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router";
 import { MovementsTable } from "../components/MovementsTable.tsx";
 import { CorporatePanel, TradingPanel } from "../components/TradingPanel.tsx";
 import { useData } from "../data/DataProvider.tsx";
 import {
   FREEZE_INFO,
-  isLogin,
-  MIN_PASSWORD,
   parseCredits,
-  passwordProblem,
   type CashMovement,
   type InvestorAccount,
 } from "../domain/investors.ts";
@@ -25,149 +21,9 @@ import {
   type ShareIssue,
 } from "../domain/trading.ts";
 import "./InvestorPage.css";
+import { SignIn } from "./ReportsPage.tsx";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-function InvestorSignIn() {
-  const { source } = useData();
-  const [login, setLogin] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await source.signInInvestor(login.trim(), password);
-      // The session listener swaps this form for the account.
-    } catch (err) {
-      setError(errorText(err));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="signin" onSubmit={submit}>
-      <h2>Connexion investisseur</h2>
-      <p>
-        Votre identifiant de cinq chiffres et votre mot de passe vous ont été remis par KNX à
-        l'ouverture de votre compte.
-      </p>
-      <label className="field">
-        <span className="label">Identifiant</span>
-        <input
-          required
-          inputMode="numeric"
-          autoComplete="username"
-          pattern="[0-9]{5}"
-          maxLength={5}
-          value={login}
-          onChange={(e) => setLogin(e.target.value.replace(/\D/g, ""))}
-        />
-      </label>
-      <label className="field">
-        <span className="label">Mot de passe</span>
-        <input
-          type="password"
-          required
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <button className="button" type="submit" disabled={busy || !isLogin(login.trim())}>
-        {busy ? "Connexion…" : "Se connecter"}
-      </button>
-      {error ? (
-        <p className="note note--error" role="alert">
-          Connexion impossible : {error}
-        </p>
-      ) : null}
-    </form>
-  );
-}
-
-function PasswordChange({
-  account,
-  forced,
-  onDone,
-}: {
-  account: InvestorAccount;
-  forced: boolean;
-  onDone?: () => void;
-}) {
-  const { source, refreshSession } = useData();
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const problem = password ? passwordProblem(password, account.login) : null;
-  const mismatch = confirm !== "" && confirm !== password;
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (problem || mismatch) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await source.changePassword(password);
-      // The session carries the temporary-password flag: read it again.
-      refreshSession();
-      onDone?.();
-    } catch (err) {
-      setError(errorText(err));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="signin" onSubmit={submit}>
-      <h2>{forced ? "Choisissez votre mot de passe" : "Changer de mot de passe"}</h2>
-      {forced ? (
-        <p>
-          Le mot de passe remis à l'ouverture est temporaire : remplacez-le avant d'utiliser votre
-          compte. KNX ne le connaîtra plus.
-        </p>
-      ) : null}
-      <label className="field">
-        <span className="label">Nouveau mot de passe ({MIN_PASSWORD} caractères au moins)</span>
-        <input
-          type="password"
-          required
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span className="label">Confirmation</span>
-        <input
-          type="password"
-          required
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-      </label>
-      {problem ? <p className="note note--warn">Mot de passe : {problem}.</p> : null}
-      {mismatch ? <p className="note note--warn">Les deux saisies diffèrent.</p> : null}
-      <button
-        className="button"
-        type="submit"
-        disabled={busy || !password || problem !== null || confirm !== password}
-      >
-        {busy ? "Enregistrement…" : "Enregistrer le mot de passe"}
-      </button>
-      {error ? (
-        <p className="note note--error" role="alert">
-          Changement refusé : {error}
-        </p>
-      ) : null}
-    </form>
-  );
-}
 
 function WithdrawalForm({ available, onDone }: { available: number; onDone: () => void }) {
   const { source } = useData();
@@ -304,7 +160,6 @@ function AccountView({ account }: { account: InvestorAccount }) {
     payments: DividendPayment[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [changing, setChanging] = useState(false);
 
   const refresh = useCallback(() => {
     Promise.all([
@@ -462,20 +317,16 @@ function AccountView({ account }: { account: InvestorAccount }) {
           </div>
           {account.frozen ? null : <WithdrawalForm available={cash.available} onDone={refresh} />}
           <RankingToggle account={account} />
-          {changing ? (
-            <PasswordChange account={account} forced={false} onDone={() => setChanging(false)} />
-          ) : (
-            <button type="button" className="linklike" onClick={() => setChanging(true)}>
-              Changer de mot de passe
-            </button>
-          )}
+          <a className="linklike" href="https://dc-auth.isilinbn.fr/compte">
+            Changer de mot de passe
+          </a>
         </aside>
       </div>
     </div>
   );
 }
 
-/** A player's own space: sign in, set a password, follow and withdraw their credits. */
+/** A player's own space: follow and withdraw their credits, trade. */
 export function InvestorPage() {
   const { session, source } = useData();
   const investor = session?.state === "signed-in" ? session.investor : null;
@@ -498,33 +349,21 @@ export function InvestorPage() {
         ) : null}
       </header>
 
-      {source.kind === "local" ? (
-        <p className="note note--warn">
-          Mode local : les comptes investisseurs portent de vrais crédits et demandent la base
-          Supabase.
-        </p>
-      ) : session === null ? (
+      {session === null ? (
         <p className="state" role="status">
           Vérification de l'accès…
         </p>
       ) : session.state === "anonymous" ? (
-        <InvestorSignIn />
+        <SignIn title="Connexion investisseur">
+          <p>Votre compte KNX est celui des outils Dreadcast.</p>
+        </SignIn>
       ) : !investor ? (
         <p className="note note--warn">
-          <strong>Ce compte n'est pas un compte investisseur.</strong>{" "}
-          {session.isAdmin ? (
-            <>
-              Les comptes des joueurs se gèrent depuis{" "}
-              <Link to="/bourse/comptes">Bourse › Comptes</Link>.
-            </>
-          ) : (
-            "Déconnectez-vous, puis connectez-vous avec votre identifiant de cinq chiffres."
-          )}
+          <strong>Compte investisseur introuvable.</strong> Il se crée à la première connexion :
+          déconnectez-vous, puis reconnectez-vous.
         </p>
       ) : investor.closedAt ? (
         <p className="note note--warn">Ce compte est fermé. Contactez KNX.</p>
-      ) : investor.mustChangePassword ? (
-        <PasswordChange account={investor} forced />
       ) : (
         <AccountView account={investor} />
       )}

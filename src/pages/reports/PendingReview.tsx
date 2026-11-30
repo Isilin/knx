@@ -183,7 +183,6 @@ export function PendingReview({
   /** Refetch the pending list. */
   onChanged: () => void;
 }) {
-  const { source } = useData();
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
@@ -208,9 +207,8 @@ export function PendingReview({
         </p>
       ) : pending.length === 0 ? (
         <p className="pending__empty">
-          {source.kind === "local"
-            ? "Mode local : les envois du module du jeu passent par Supabase, aucun n'arrive ici."
-            : "Aucun envoi à valider. Le prochain rapport « Corporations » envoyé par le module du jeu apparaîtra ici."}
+          Aucun envoi à valider. Le prochain rapport « Corporations » envoyé par le module du jeu
+          apparaîtra ici.
         </p>
       ) : null}
       {(pending ?? []).map((item) => (

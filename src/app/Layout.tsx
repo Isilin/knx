@@ -3,6 +3,7 @@ import { ImperialDate } from "../components/figures.tsx";
 import { Search } from "../components/Search.tsx";
 import { useData } from "../data/DataProvider.tsx";
 import { FocusProvider } from "../hooks/focus.tsx";
+import { INVESTORS_OPEN } from "./features.ts";
 import "./Layout.css";
 
 const SECTIONS = [
@@ -43,7 +44,7 @@ export function Layout() {
             ))}
           </nav>
           <div className="masthead__meta">
-            {investor ? (
+            {INVESTORS_OPEN && investor ? (
               <Link className="masthead__account" to="/compte" title={investor.displayName}>
                 Compte {investor.login}
               </Link>
