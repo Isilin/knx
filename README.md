@@ -161,89 +161,35 @@ vies et ces anciens noms à une base déjà remplie, sans toucher au reste ; `--
 changements de nom datés (moment où l'en-tête a changé), qui s'affichent dans l'historique des
 fiches ; ce second fichier peut être rejoué sans doublon.
 
-## Brancher Supabase et Vercel
+## Déploiement
 
-1. Créer le projet sur Vercel (import du dépôt GitHub), puis ajouter l'intégration **Supabase**
-   depuis le Marketplace Vercel : elle crée la base et injecte `NEXT_PUBLIC_SUPABASE_URL` et la clé
-   publique (`NEXT_PUBLIC_SUPABASE_ANON_KEY` ou `…_PUBLISHABLE_KEY`). KNX les lit telles quelles.
-2. Dans l'éditeur SQL Supabase, exécuter dans l'ordre les fichiers de `supabase/migrations/` :
-   `20261113000000_init.sql`, `20261113100000_userscript_api.sql` (clés et envois du module de
-   jeu), `20261114000000_fiche_identite_historique.sql`,
-   `20261114100000_publication_envois_identite.sql`, `20261114200000_retrait_releve.sql`
-   (retrait du dernier relevé depuis le journal), `20261115000000_evenements_marche.sql`
-   (évènements de marché, dont la Faille ZD-385), `20261116000000_corporations_masquees.sql`
-   (corporations masquées, dont MJ Immo), `20261117000000_notation_agence.sql` (notations et
-   quartier des corporations), `20261118000000_fiches_vies.sql` (une fiche pour plusieurs
-   vies), `20261119000000_adhesions_consortiums.sql` (consortiums datés : chaque consortium
-   actuel devient une période ouverte, à dater ensuite depuis les fiches),
-   `20261120000000_cours_theorique.sql` (réglages de la valeur KNX, opérations sur titres et
-   bilans ; sans elle, le site tourne avec les réglages par défaut, sans corporation introduite
-   ni bilan), `20261121000000_comptes_investisseurs.sql` (comptes des joueurs et mouvements
-   de crédits) , `20261122000000_seances_marche.sql` (séances hebdomadaires, ordres, exécutions,
-   initiés), `20261123000000_report_ordres_classement.sql` (report des ordres, classement
-   des investisseurs volontaires), `20261124000000_modele_c_introduction.sql` (comptes de
-   corporation, offres de titres, enchère entre investisseurs),
-   `20261125000000_modele_c_dividendes_capital.sql` (politiques de distribution, dividendes,
-   augmentations de capital) et `20261126000000_modele_c_successions.sql` (gel des comptes,
-   successions, saisies), puis
-   `server/db/seeds/001_sheet.sql` pour charger l'historique. Sur une base déjà remplie, exécuter
-   seulement les migrations manquantes : la fiche-identité garde les relevés, crée les
-   consortiums, scinde Paradox (fermée puis rouverte le 11 novembre 2026) et ajoute le bucket
-   Storage `company-logos` ; `fiches_vies` crée une fiche par nom (les deux vies de Paradox
-   partagent la leur) et y déplace logo, consortium, secteur, quartier et masquage ; les
-   notations restent attachées à la vie notée. Le seed remplace tout le registre, notations
-   comprises : ne pas le relancer après des modifications faites depuis le site. Pour y ajouter
-   les corporations détruites retrouvées dans l'historique du tableur, exécuter une fois
-   `supabase/backfill/20261117_corporations_detruites.sql` (après une sauvegarde) : il refuse de
-   passer deux fois.
-3. Authentication → URL Configuration :
-   - **Site URL** : l'adresse de production, par exemple `https://knx.vercel.app` (pas localhost :
-     c'est l'adresse de repli quand une redirection n'est pas autorisée).
-   - **Redirect URLs** : toutes les adresses d'où l'on peut se connecter, avec `/**` pour couvrir
-     `/releves` :
-     - `https://knx.vercel.app/**` (production, et chaque domaine personnalisé) ;
-     - `https://*-<compte-vercel>.vercel.app/**` (déploiements de prévisualisation) ;
-     - `http://localhost:5173/**` (développement).
-
-   Le lien de connexion renvoie vers `<adresse courante>/releves` ; si cette adresse ne correspond à
-   aucune entrée, Supabase redirige vers le Site URL. Un lien déjà envoyé garde l'ancienne
-   redirection : en redemander un après la correction.
-4. Authentication → Users → **Add user → Create new user** : adresse de l'opérateur, mot de passe,
-   cocher « Auto Confirm User » (aucun e-mail envoyé). Puis l'enregistrer comme admin :
-   ```sql
-   insert into public.admins (user_id)
-   select id from auth.users where email = 'operateur@exemple.org';
-   ```
-   Si le compte existe déjà (invité sans mot de passe), lui en donner un en SQL (le mot de passe
-   reste dans l'historique de l'éditeur : préférer la création ci-dessus quand c'est possible) :
-   ```sql
-   update auth.users
-   set encrypted_password = extensions.crypt('mot-de-passe', extensions.gen_salt('bf'))
-   where email = 'operateur@exemple.org';
-   ```
-5. Redéployer. La page Relevés propose la connexion par **mot de passe** (par défaut) ou par lien
-   e-mail ; seuls les admins peuvent publier (RLS + fonction `publish_snapshot`).
-6. Module de jeu : créer une clé dans **Relevés → Clés du module de jeu** et la saisir dans le
-   userscript. Facultatif : `KNX_CORS_ORIGINS` (variable Vercel, origines séparées par des virgules)
-   restreint les pages autorisées à appeler l'API avec `fetch` ; par défaut toutes, la clé suffisant
-   à protéger l'API.
-7. Comptes investisseurs : la création d'un compte joueur passe par la fonction `/api/v1/comptes`,
-   qui a besoin de la **clé de service** Supabase dans les variables Vercel :
-   `SUPABASE_SERVICE_ROLE_KEY` (ou `SUPABASE_SECRET_KEY`). L'intégration Vercel ↔ Supabase l'ajoute
-   en général ; sinon la copier depuis Supabase (Project Settings → API keys). Elle ne quitte jamais
-   le serveur. Les joueurs se connectent sur `/compte` avec leur identifiant de cinq chiffres ; leur
-   adresse technique (`knx-<identifiant>@example.com`) ne reçoit jamais d'e-mail.
-
-**Limite d'e-mails.** Le service d'e-mail intégré de Supabase n'envoie que 2 e-mails par heure pour
-tout le projet (liens de connexion compris) ; au-delà, la page Relevés affiche « trop de liens
-demandés ». Pour lever la limite, configurer un SMTP (Authentication → SMTP Settings, par exemple
-Resend ou Brevo), puis ajuster Authentication → Rate Limits.
-
-En local, copier les deux variables publiques dans `.env.local` pour travailler sur la vraie base.
-
-`vercel.json` installe pnpm via corepack et sert l'app en SPA, sauf `/api/*` qui reste aux fonctions
-Vercel. Si le build Vercel refuse corepack, définir `ENABLE_EXPERIMENTAL_COREPACK=1` dans les
-variables du projet.
+- **Production** : `https://knx.isilinbn.fr`, une image Docker sur forge (Coolify, VPS Hetzner),
+  base `knx` dans le Postgres partagé `forge-pg` (sauvegardée chaque nuit vers B2). L'image se
+  construit sur GitHub Actions, jamais sur le serveur ; au démarrage elle applique les migrations
+  en attente (`DB_MIGRATE=1`). Variables Coolify : `DATABASE_URL`, `DC_AUTH_CLIENT_ID`,
+  `DC_AUTH_CLIENT_SECRET`, `DC_AUTH_COOKIE_SECRET` (32 caractères au moins), `KNX_ORIGIN`,
+  `KNX_CORS_ORIGINS`.
+- **Branches** : gitflow. Les PR visent `develop` ; `main` ne reçoit que les versions publiées.
+  Fusionner la PR de release-please sur `develop` étiquette la version, avance `main` et déploie
+  (`.github/workflows/release-please.yml` puis `deploy-prod.yml`). Release-please ne tourne que si
+  la variable de dépôt `RELEASES_ENABLED` vaut `true`. « Deploy prod » se lance aussi à la main avec
+  une étiquette (retour arrière) ou une branche. Secrets : `COOLIFY_URL`, `COOLIFY_TOKEN`,
+  `COOLIFY_APP_UUID`.
+- **Previews** : Vercel, une seule fonction (`api/server.ts`) pour toute l'API. L'intégration Neon
+  donne à chaque branche Git sa base ; le build la migre, la remplit avec l'historique tant qu'elle
+  est vide et rend administrateurs les personnages de `PREVIEW_ADMIN_IDS`
+  (`server/db/preview-setup.ts`). Connexion par le client dc-auth `knx-dev`. `neon-cleanup.yml`
+  supprime les bases des branches effacées (secret `NEON_API_KEY`, variable `NEON_PROJECT_ID`).
+  La production Vercel ne sert plus qu'une redirection de `knx-lac.vercel.app` vers
+  `knx.isilinbn.fr`.
+- **Comptes** : ceux de dc-auth (`https://dc-auth.isilinbn.fr`), partagés par les outils
+  Dreadcast ; l'identifiant est l'id du personnage. Tout compte est investisseur dès sa première
+  connexion. Les administrateurs de KNX se gèrent avec la CLI de l'image :
+  `node dist-server/admin.js admin:grant <id>`, `admin:revoke <id>`, `admin:list`.
+- **Base** : `server/db/migrations/`, en SQL écrit à la main. `0000_baseline` reprend le schéma de
+  l'ère Supabase avec un shim (rôles `anon` et `authenticated`, `auth.uid()` lu dans les claims que
+  le serveur pose à chaque requête) : policies RLS et fonctions SQL restent telles quelles. Une
+  nouvelle migration : un fichier SQL et une entrée dans `meta/_journal.json`.
 
 ## API du module de jeu
 
@@ -251,19 +197,15 @@ Le userscript (projet séparé) envoie le rapport du jour à `POST /api/v1/relev
 `Authorization: Bearer knx_…`. L'envoi attend dans Relevés, comparé au relevé précédent, jusqu'à ce
 qu'un opérateur le publie ou le rejette. Contrat complet : `docs/api-module-jeu.md`.
 
-- `api/v1/*.ts` : points d'entrée Vercel, trois lignes chacun.
-- `src/server/` : logique HTTP testée (`vp test`), sans dépendance à Vercel.
+- `server/feature/module/` : les deux points d'entrée, montés dans l'API Hono, testés.
 - `src/domain/ingest.ts` : validation du relevé reçu ; la base refait les mêmes contrôles.
-- La fonction n'utilise que la clé publique Supabase : les fonctions SQL `ingest_snapshot` et
-  `api_key_status` vérifient la clé du module elles-mêmes.
-
-`vp dev` ne sert pas `/api` : tester l'API sur un déploiement de prévisualisation (exemples `curl`
-dans `docs/api-module-jeu.md`), ou avec `vercel dev`.
+- Les fonctions SQL `ingest_snapshot` et `api_key_status` vérifient la clé du module elles-mêmes.
 
 ## CI
 
-`.github/workflows/ci.yml` lance `vp check --deny-warnings`, `vp test` et `vp build` sur chaque push
-vers `main` et chaque pull request.
+`.github/workflows/ci.yml` lance `vp check --deny-warnings`, `vp test`, `vp build` et `vp pack` sur
+chaque push vers `develop` ou `main` et chaque pull request, puis construit l'image et la teste sans
+base, puis sur un Postgres 18 provisionné comme forge-pg.
 
 ## Plus tard
 

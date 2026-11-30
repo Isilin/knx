@@ -2,8 +2,26 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build",
+  "buildCommand": "pnpm db:preview-setup && pnpm build",
   "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "release-please--*": false
+    }
+  },
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "knx-lac.vercel.app"
+        }
+      ],
+      "destination": "https://knx.isilinbn.fr/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

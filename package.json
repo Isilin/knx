@@ -16,6 +16,7 @@
     "start": "node --enable-source-maps dist-server/index.js",
     "dev:api": "PORT=3001 node --watch --env-file-if-exists=.env.local server/node.ts",
     "dev:api:local": "node server/local-pglite.ts",
+    "db:preview-setup": "node server/db/preview-setup.ts",
     "import:sheet": "node scripts/import-sheet.ts"
   },
   "dependencies": {
