@@ -38,6 +38,14 @@ interface PgErrorLike {
 
 const isPgErrorLike = (value: unknown): value is PgErrorLike => value instanceof Error;
 
+/**
+ * Errors a route throws on purpose inside a transaction (HttpError, by name:
+ * the database layer does not depend on the HTTP one) keep their status;
+ * everything else is a database or driver failure.
+ */
+const isFromDatabase = (error: unknown): boolean =>
+  !(error instanceof Error && error.name === "HttpError");
+
 /** Database failures as DbError: Drizzle wraps them, the driver error is the cause. */
 export const toDbError = (error: unknown): DbError => {
   if (error instanceof DbError) {
@@ -77,7 +85,8 @@ const runAs = async <A>(
       return work(tx);
     });
   } catch (error) {
-    throw toDbError(error);
+    // Errors of the work itself (an HttpError of a route) pass through.
+    throw isFromDatabase(error) ? toDbError(error) : error;
   }
 };
 
