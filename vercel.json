@@ -5,10 +5,11 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/server?__path=:path*" },
     { "source": "/((?!api/|assets/|data/|favicon\\.svg).*)", "destination": "/index.html" }
   ],
   "functions": {
-    "api/v1/*.ts": { "maxDuration": 10 }
+    "api/server.ts": { "maxDuration": 10 }
   },
   "headers": [
     {

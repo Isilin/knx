@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { formatImperialDate } from "../domain/imperial.ts";
+import { formatImperialDate } from "../../../src/domain/imperial.ts";
 import { handleReleves, handleStatus, type ApiDeps, type RpcResult } from "./api.ts";
-import { parseCorsOrigins } from "./deps.ts";
+import { parseCorsOrigins } from "./config.ts";
 
 const KEY = `knx_${"a1".repeat(32)}`;
 const NOW = new Date("2026-11-13T12:00:00Z");
@@ -202,7 +202,7 @@ describe("handleReleves", () => {
   });
 
   it("says when the deployment lacks its settings", async () => {
-    const deps = fakeDeps(ok({}), { configError: "Variables Supabase absentes" });
+    const deps = fakeDeps(ok({}), { configError: "Base de données non configurée" });
     const response = await handleReleves(post(report), deps);
     expect(response.status).toBe(500);
     expect((await response.json()).error.code).toBe("service_non_configure");

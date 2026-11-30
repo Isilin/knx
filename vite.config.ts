@@ -55,5 +55,30 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "server/**/*.test.ts"],
   },
+  // `vp pack`: the Node server with its dependencies, so the Docker image
+  // needs no node_modules.
+  pack: {
+    entry: { index: "server/node.ts" },
+    outDir: "dist-server",
+    platform: "node",
+    format: "esm",
+    target: "node26",
+    tsconfig: "server/tsconfig.json",
+    sourcemap: true,
+    dts: false,
+    fixedExtension: false,
+    // Rolldown gives the bundled CommonJS dependencies their require().
+    deps: { alwaysBundle: [/./], onlyBundle: false },
+  },
+  server: {
+    proxy: {
+      // The API runs apart in development: `pnpm dev:api` (port 3001), or
+      // another deployment through API_PROXY_TARGET.
+      "/api": {
+        target: process.env.API_PROXY_TARGET ?? "http://localhost:3001",
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: lazyPlugins(() => [react()]),
 });
