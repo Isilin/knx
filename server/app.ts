@@ -3,7 +3,9 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 import { DbError } from "./db/client.ts";
 import type { Deps } from "./deps.ts";
+import { authRoutes } from "./feature/auth/auth.routes.ts";
 import { moduleRoutes } from "./feature/module/module.routes.ts";
+import { makeAuthMiddlewares } from "./platform/auth.ts";
 import { healthRoutes } from "./platform/health.ts";
 import { isHttpError } from "./platform/http-errors.ts";
 
@@ -38,11 +40,16 @@ const statusOfDbError = (code: string | undefined): ContentfulStatusCode => {
  * fakes in tests).
  */
 export const createApp = (deps: Deps) => {
+  const auth = makeAuthMiddlewares(deps.auth.resolve);
+
   const api = new OpenAPIHono()
     .route("/", healthRoutes(deps.checkDatabase))
+    .route("/", authRoutes(deps, auth))
     .route("/", moduleRoutes(deps.module));
 
-  const app = new OpenAPIHono().route("/api", api);
+  // dc-auth's routes carry their full paths (/api/auth/login, /callback,
+  // /logout, /backchannel-logout).
+  const app = new OpenAPIHono().route("/api", api).route("/", deps.auth.routes);
 
   app.doc31("/api/openapi.json", {
     openapi: "3.1.0",

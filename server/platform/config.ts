@@ -43,6 +43,42 @@ const withLibpqSslModes = (url: URL): string => {
   return url.toString();
 };
 
+/** dc-auth in production; DC_AUTH_ISSUER points elsewhere for tests. */
+const DEFAULT_ISSUER = "https://dc-auth.isilinbn.fr/api/auth";
+
+export interface AuthConfig {
+  readonly issuer: string;
+  readonly clientId: string;
+  readonly clientSecret: string;
+  /** Encrypts the short-lived sign-in cookie (32 characters at least). */
+  readonly cookieSecret: string;
+  /** Public origin (KNX_ORIGIN); the request's origin when unset (previews). */
+  readonly origin: string | undefined;
+}
+
+/**
+ * The dc-auth client of this deployment (`knx` in production, `knx-dev` for
+ * previews and localhost). null without DC_AUTH_CLIENT_ID: sign-in is then
+ * unavailable, everything else works (CI smoke tests, a fresh preview).
+ */
+export const readAuthConfig = (env: Env = process.env): AuthConfig | null => {
+  const clientId = env.DC_AUTH_CLIENT_ID;
+  if (!clientId) {
+    return null;
+  }
+  const cookieSecret = required(env, "DC_AUTH_COOKIE_SECRET");
+  if (cookieSecret.length < 32) {
+    throw new Error("DC_AUTH_COOKIE_SECRET must hold 32 characters at least");
+  }
+  return {
+    issuer: env.DC_AUTH_ISSUER || DEFAULT_ISSUER,
+    clientId,
+    clientSecret: required(env, "DC_AUTH_CLIENT_SECRET"),
+    cookieSecret,
+    origin: env.KNX_ORIGIN || undefined,
+  };
+};
+
 /**
  * Postgres connection: DATABASE_URL (forge-pg in production, set in Coolify;
  * Neon on Vercel, set by its integration).

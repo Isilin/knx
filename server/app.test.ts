@@ -1,19 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createApp } from "./app.ts";
-import type { Deps } from "./deps.ts";
+import { fakeDeps } from "./testing/fake-deps.ts";
 import { toApiRequest } from "./vercel.ts";
-
-const fakeDeps = (overrides: Partial<Deps> = {}): Deps => ({
-  module: {
-    corsOrigins: "*",
-    now: () => new Date("2026-11-30T12:00:00Z"),
-    log: () => {},
-    rpc: async () => ({ data: { outcome: "unauthorized" }, error: null }),
-  },
-  checkDatabase: async () => {},
-  ...overrides,
-});
 
 describe("app", () => {
   it("answers the healthcheck while the database answers", async () => {
