@@ -1,6 +1,6 @@
 {
   "name": "knx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "KNX — Kessler & Nomura Exchange : la place boursière des corporations de Dreadcast.",
   "type": "module",
