@@ -45,7 +45,8 @@ Référence de composition : `.impeccable/mocks/decision/grounded-rapport.html`.
 - Animations sobres : chiffres au changement de période, sceau tracé une fois à l'ouverture de la fiche.
 
 ## 7. Contraintes et décisions ouvertes
-- **Stack :** Vite+ complet, TypeScript 7, React 19 ; Vercel ; Supabase via l'intégration Vercel (lecture publique, admin protégé) ; GitHub Actions.
+- **Stack :** Vite+ complet, TypeScript 7, React 19 ; Vercel ; Supabase via l'intégration Vercel (lecture publique, admin protégé), remplacés le
+  2026-12-01 par forge (Coolify, PostgreSQL, API Hono) et les comptes dc-auth ; GitHub Actions.
 - **Ouvert :**
   1. Formules du tableur à lire (seules les valeurs ont été récupérées via gviz).
   2. Fiabilité du CA réel : erreur d'arrondi amplifiée par l'âge ; écart exact en jours entre relevés requis ; âge estimé de façon robuste (médiane, rejet des aberrations). Exemple réel : [Import] → relevé du 13.11 donne un CA réel négatif pour Armacham Technology.

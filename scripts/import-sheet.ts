@@ -4,8 +4,8 @@
  *   node scripts/import-sheet.ts "data/source/Données entreprises.xlsx" \
  *     --report "data/source/releves/2026-11-13.txt=2026-11-13" \
  *     --versions data/source/versions \
- *     --backfill supabase/backfill/20261117_corporations_detruites.sql \
- *     --renames supabase/backfill/20261118_renommages.sql
+ *     --backfill server/db/backfill/20261117_corporations_detruites.sql \
+ *     --renames server/db/backfill/20261118_renommages.sql
  *
  * Writes `server/db/seeds/001_sheet.sql` (the history of the sheet, seeding previews, local
  * databases and tests).

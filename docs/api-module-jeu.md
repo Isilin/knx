@@ -3,7 +3,9 @@
 Contrat entre KNX et le module (userscript) qui envoie le rapport « Corporations » depuis le jeu.
 Le module vit dans un autre projet : ce document est la référence côté module.
 
-- **Adresse :** `https://<domaine KNX>/api/v1` (fonctions Vercel du dossier `api/`).
+- **Adresse :** `https://knx.isilinbn.fr/api/v1` (API de KNX sur forge ; l'ancienne adresse
+  `knx-lac.vercel.app` redirige, mais une redirection fait perdre l'en-tête `Authorization` : viser
+  directement `knx.isilinbn.fr`).
 - **Authentification :** en-tête `Authorization: Bearer knx_<64 caractères hexadécimaux>`.
 - **Clés :** créées par un opérateur dans **Relevés → Clés du module de jeu**. La clé n'est affichée
   qu'une fois : KNX n'en garde qu'une empreinte (sha256). Une clé révoquée est refusée tout de suite.
@@ -98,7 +100,7 @@ est en français, prêt à afficher ; `details` n'existe que pour `releve_invali
 
 - **Tampermonkey / Violentmonkey :** `GM_xmlhttpRequest` avec `// @connect <domaine KNX>` contourne
   CORS. Un `fetch` depuis la page marche aussi : l'API répond au preflight et autorise toutes les
-  origines par défaut (variable Vercel `KNX_CORS_ORIGINS` pour restreindre). Aucune session ni cookie.
+  origines par défaut (variable `KNX_CORS_ORIGINS` du serveur pour restreindre). Aucune session ni cookie.
 - **La clé** se saisit dans le module et se garde avec `GM_setValue` ; jamais écrite dans le code
   publié du script.
 - Les réponses ne sont jamais mises en cache (`Cache-Control: no-store`).
@@ -139,6 +141,7 @@ curl -i "https://<domaine KNX>/api/v1/status" -H "Authorization: Bearer $KNX_KEY
 curl -i -X POST "https://<domaine KNX>/api/v1/releves" -H "Authorization: Bearer $KNX_KEY" -H "Content-Type: application/json" -d '{"date":"2026-11-13","rows":[{"name":"Armacham Technology","rank":1,"chiffre":"677.085","capital":"27.120.847","employees":4}]}'
 ```
 
-Sur un déploiement de prévisualisation protégé par Vercel, ajouter
-`-H "x-vercel-protection-bypass: <secret>"`. La prévisualisation écrit dans la même base que la
-production : rejeter ensuite l'envoi d'essai dans Relevés.
+Sur un déploiement de prévisualisation (protégé par Vercel), ajouter
+`-H "x-vercel-protection-bypass: <secret>"`. Chaque prévisualisation a sa propre base (Neon) :
+l'envoi d'essai n'atteint pas la production. Une clé se crée alors dans la Relevés de la
+prévisualisation.

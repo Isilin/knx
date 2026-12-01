@@ -6,6 +6,9 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "server/db/seeds/**",
+      // Written by release-please on each release.
+      "CHANGELOG.md",
+      ".release-please-manifest.json",
       "data/**",
       "dist/**",
       ".impeccable/**",

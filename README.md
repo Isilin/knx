@@ -147,7 +147,7 @@ environ 12 700 en novembre 2026).
 node scripts/import-sheet.ts "data/source/Données entreprises.xlsx" \
   --report "data/source/releves/2026-11-13.txt=2026-11-13" \
   --versions data/source/versions \
-  --backfill supabase/backfill/20261117_corporations_detruites.sql   --renames supabase/backfill/20261118_renommages.sql
+  --backfill server/db/backfill/20261117_corporations_detruites.sql   --renames server/db/backfill/20261118_renommages.sql
 ```
 
 L'import compare chaque version à la suivante : une colonne disparue (ou vidée puis recréée sous
