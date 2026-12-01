@@ -12,7 +12,10 @@ Choisi par l'utilisateur·rice (2026-11-13) :
 - **Vite+** complet (toolchain unifiée : dev/build, tests, lint, format) ;
 - **TypeScript 7** ;
 - **React 19** ;
-- hébergement **Vercel**, base **Supabase** via l'intégration Vercel ;
+- hébergement **Vercel**, base **Supabase** via l'intégration Vercel ; depuis le 2026-12-01 :
+  production sur **forge** (Coolify, VPS Hetzner) avec **PostgreSQL** (`forge-pg`), API **Hono**,
+  comptes **dc-auth** partagés avec les autres outils Dreadcast ; Vercel et Neon pour les
+  prévisualisations ;
 - CI **GitHub Actions**.
 
 Contrainte structurante : lecture publique pour toute la communauté, saisie des relevés réservée à l'opérateur·rice (accès protégé).
