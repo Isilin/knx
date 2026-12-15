@@ -175,6 +175,13 @@ fiches ; ce second fichier peut être rejoué sans doublon.
   la variable de dépôt `RELEASES_ENABLED` vaut `true`. « Deploy prod » se lance aussi à la main avec
   une étiquette (retour arrière) ou une branche. Secrets : `COOLIFY_URL`, `COOLIFY_TOKEN`,
   `COOLIFY_APP_UUID`.
+- **PR et versions** : les PR sont fusionnées en squash, avec leur titre pour message de commit.
+  Ce titre est un commit conventionnel en anglais (`feat: …`, `fix: …`, `perf: …`, `feat!: …`
+  pour un changement cassant), vérifié par `pr-title.yml` ; il donne la version et la ligne du
+  CHANGELOG. `chore:`, `ci:`, `docs:`, `test:`, `refactor:` et `build:` n'y figurent pas. On ne
+  pousse jamais sur `main` et aucune PR ne ramène `main` dans `develop`. Correctif urgent : une PR
+  `fix:` vers `develop`, puis la PR de release. Les migrations ne vont qu'en avant : elles doivent
+  rester compatibles avec la version précédente, pour qu'un retour arrière reste possible.
 - **Previews** : Vercel, une seule fonction (`api/server.ts`) pour toute l'API. L'intégration Neon
   donne à chaque branche Git sa base ; le build la migre, la remplit avec l'historique tant qu'elle
   est vide et rend administrateurs les personnages de `PREVIEW_ADMIN_IDS`
