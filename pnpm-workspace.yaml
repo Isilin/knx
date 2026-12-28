@@ -3,6 +3,9 @@ catalog:
   vite-plus: 1.6.0
 overrides:
   vite@*: "catalog:"
+  # exceljs 4.4.0 (its last release) still asks for unzipper ^0.10 (GHSA-2756-j7rr-9464). Drop
+  # once exceljs takes 0.12.5 or later.
+  exceljs>unzipper: ^0.12.5
 peerDependencyRules:
   allowAny:
     - vite
