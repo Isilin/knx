@@ -186,7 +186,9 @@ fiches ; ce second fichier peut être rejoué sans doublon.
   donne à chaque branche Git sa base ; le build la migre, la remplit avec l'historique tant qu'elle
   est vide et rend administrateurs les personnages de `PREVIEW_ADMIN_IDS`
   (`server/db/preview-setup.ts`). Connexion par le client dc-auth `knx-dev`. `neon-cleanup.yml`
-  supprime les bases des branches effacées (secret `NEON_API_KEY`, variable `NEON_PROJECT_ID`).
+  supprime les bases des branches effacées (secret `NEON_API_KEY`, variable `NEON_PROJECT_ID`), et
+  `preview-cleanup.yml` leurs previews, en ne gardant que la dernière de chaque branche vivante
+  (secret `VERCEL_TOKEN`, variables `VERCEL_PROJECT_ID` et `VERCEL_TEAM_ID`).
   La production Vercel ne sert plus qu'une redirection de `knx-lac.vercel.app` vers
   `knx.isilinbn.fr`.
 - **Comptes** : ceux de dc-auth (`https://dc-auth.isilinbn.fr`), partagés par les outils
